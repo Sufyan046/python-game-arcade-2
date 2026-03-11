@@ -1,0 +1,56 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="hero-section text-center py-5 rounded-4 shadow-lg mb-5 bg-gradient-dark animate-fade-in">
+    <div class="container py-4">
+        <h1 class="display-3 fw-bold mb-3 tracking-tight animate-fade-up">Welcome to <span class="text-primary">Arcade 2.0</span></h1>
+        <p class="lead mb-4 text-secondary fs-4 animate-fade-up delay-1">Experience the best collection of classic games: Snake and Ladder, Ludo, and UNO!</p>
+        <div class="d-grid gap-3 d-sm-flex justify-content-sm-center animate-fade-up delay-2">
+            <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg px-5 py-3 fw-bold rounded-pill hover-lift">Get Started</a>
+            <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg px-5 py-3 fw-bold rounded-pill hover-lift">Log In</a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-4">
+    <div class="col-md-4 animate-scale-in delay-1">
+        <div class="card h-100 bg-secondary text-white border-0 shadow-sm transition-transform">
+            <div class="card-body p-4 text-center">
+                <div class="mb-3 text-primary fs-1">🐍</div>
+                <h3 class="card-title fw-bold">Snake and Ladder</h3>
+                <p class="card-text text-secondary">The classic board game! Climb ladders, avoid snakes, and be the first to reach the top.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 animate-scale-in delay-2">
+        <div class="card h-100 bg-secondary text-white border-0 shadow-sm transition-transform">
+            <div class="card-body p-4 text-center">
+                <div class="mb-3 text-danger fs-1">🎲</div>
+                <h3 class="card-title fw-bold">Ludo</h3>
+                <p class="card-text text-secondary">A strategy board game for two to four players. Race your four tokens from start to finish.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 animate-scale-in delay-3">
+        <div class="card h-100 bg-secondary text-white border-0 shadow-sm transition-transform">
+            <div class="card-body p-4 text-center">
+                <div class="mb-3 text-warning fs-1">🃏</div>
+                <h3 class="card-title fw-bold">UNO</h3>
+                <p class="card-text text-secondary">The ultimate card game! Match colors and numbers, use action cards, and shout UNO!</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.bg-gradient-dark {
+    background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+}
+.transition-transform:hover {
+    transform: translateY(-10px);
+    transition: transform 0.3s ease;
+}
+.tracking-tight {
+    letter-spacing: -0.05em;
+}
+</style>
+{% endblock content %}

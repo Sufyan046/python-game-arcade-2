@@ -1,0 +1,63 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container py-4">
+    <div class="row align-items-center mb-5 animate-fade-in">
+        <div class="col-md-8">
+            <h1 class="display-4 fw-bold mb-1 tracking-tight">Dashboard</h1>
+            <p class="text-secondary fs-5">Welcome back, <span class="text-primary">{{ current_user.username }}</span>!</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <a href="{{ url_for('leaderboard') }}" class="btn btn-outline-primary btn-lg px-4 py-2 fw-bold rounded-pill shadow-sm hover-lift">View Leaderboard</a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Snake and Ladder Card -->
+        <div class="col-md-4 animate-scale-in delay-1">
+            <div class="card h-100 bg-secondary text-white border-0 shadow-lg transition-transform overflow-hidden">
+                <div class="card-body p-4 text-center">
+                    <div class="mb-4 text-primary fs-1">🐍</div>
+                    <h3 class="card-title fw-bold mb-3">Snake and Ladder</h3>
+                    <p class="card-text text-secondary mb-4 px-3">Navigate the board! Reach the top first, but watch out for those slippery snakes.</p>
+                    <a href="{{ url_for('snake_ladder') }}" class="btn btn-primary btn-lg w-100 py-2 fw-bold rounded-pill hover-lift">Play Now</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ludo Card -->
+        <div class="col-md-4 animate-scale-in delay-2">
+            <div class="card h-100 bg-secondary text-white border-0 shadow-lg transition-transform overflow-hidden">
+                <div class="card-body p-4 text-center">
+                    <div class="mb-4 text-danger fs-1">🎲</div>
+                    <h3 class="card-title fw-bold mb-3">Ludo</h3>
+                    <p class="card-text text-secondary mb-4 px-3">Gather your tokens! A game of strategy and luck for two to four players.</p>
+                    <a href="{{ url_for('ludo') }}" class="btn btn-danger btn-lg w-100 py-2 fw-bold rounded-pill hover-lift">Play Now</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- UNO Card -->
+        <div class="col-md-4 animate-scale-in delay-3">
+            <div class="card h-100 bg-secondary text-white border-0 shadow-lg transition-transform overflow-hidden">
+                <div class="card-body p-4 text-center">
+                    <div class="mb-4 text-warning fs-1">🃏</div>
+                    <h3 class="card-title fw-bold mb-3">UNO</h3>
+                    <p class="card-text text-secondary mb-4 px-3">Match colors and numbers! Use your special cards wisely to shout UNO!</p>
+                    <a href="{{ url_for('uno') }}" class="btn btn-warning btn-lg w-100 py-2 fw-bold rounded-pill text-dark hover-lift">Play Now</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.transition-transform:hover {
+    transform: translateY(-12px);
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+}
+.tracking-tight {
+    letter-spacing: -0.05em;
+}
+</style>
+{% endblock content %}

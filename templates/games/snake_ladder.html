@@ -1,0 +1,288 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container py-4">
+    <div class="row align-items-center mb-4 animate-fade-in">
+        <div class="col-md-6">
+            <h1 class="display-5 fw-bold mb-1 tracking-tight text-primary">Snake and Ladder</h1>
+            <p class="text-secondary fs-5">Climb ladders, avoid snakes, reach 100 first!</p>
+        </div>
+        <div class="col-md-6 text-md-end">
+            <button id="new-game-btn" class="btn btn-outline-light px-4 py-2 fw-bold rounded-pill shadow-sm hover-lift">Restart Game</button>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8 animate-scale-in">
+            <div class="game-container shadow-lg rounded-4 overflow-hidden border-0 bg-secondary">
+                <canvas id="gameCanvas" width="600" height="600" class="mx-auto d-block shadow-sm"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card bg-secondary text-white border-0 shadow-lg rounded-4 p-4 mb-4 animate-fade-up delay-1">
+                <h3 class="fw-bold mb-4 text-center">Players</h3>
+                <div id="player-status" class="mb-4">
+                    <div class="player-card active mb-3 p-3 rounded-3 shadow-sm" id="p1-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fs-5 fw-bold">You (Blue)</span>
+                            <span class="badge bg-primary fs-6" id="p1-pos">1</span>
+                        </div>
+                    </div>
+                    <div class="player-card mb-3 p-3 rounded-3 shadow-sm" id="p2-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fs-5 fw-bold">CPU (Red)</span>
+                            <span class="badge bg-danger fs-6" id="p2-pos">1</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="dice-container py-4 text-center bg-dark rounded-4 shadow-inner mb-4">
+                    <div id="dice" class="display-1 cursor-pointer mb-2 transition-transform">🎲</div>
+                    <p class="text-secondary mb-0 fw-bold" id="dice-value">Roll the dice!</p>
+                </div>
+
+                <div id="game-info" class="text-center">
+                    <div id="message" class="alert alert-info py-3 mb-0 fw-bold">Your turn! Click the dice to roll.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.cursor-pointer { cursor: pointer; }
+.shadow-inner { box-shadow: inset 0 2px 10px rgba(0,0,0,0.5); }
+#gameCanvas { 
+    max-width: 100%; 
+    height: auto; 
+    background: #fff;
+    border-radius: 12px;
+}
+.transition-transform:hover { transform: scale(1.1) rotate(15deg); }
+.player-card { border: 2px solid transparent; transition: all 0.3s ease; }
+.player-card.active { border-color: #007bff; background: rgba(0, 123, 255, 0.15) !important; transform: translateX(10px); }
+</style>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const dice = document.getElementById('dice');
+const diceValue = document.getElementById('dice-value');
+const message = document.getElementById('message');
+const p1PosBadge = document.getElementById('p1-pos');
+const p2PosBadge = document.getElementById('p2-pos');
+const p1Card = document.getElementById('p1-card');
+const p2Card = document.getElementById('p2-card');
+
+const boardSize = 10;
+const cellSize = canvas.width / boardSize;
+
+let p1Pos = 1;
+let p2Pos = 1;
+let turn = 1; // 1 for P1, 2 for CPU
+let rolling = false;
+
+const snakes = {
+    16: 6, 47: 26, 49: 11, 56: 53, 62: 19, 64: 60, 87: 24, 93: 73, 95: 75, 98: 78
+};
+
+const ladders = {
+    1: 38, 4: 14, 9: 31, 21: 42, 28: 84, 36: 44, 51: 67, 71: 91, 80: 100
+};
+
+function getCellCoords(pos) {
+    let row = Math.floor((pos - 1) / boardSize);
+    let col = (pos - 1) % boardSize;
+    if (row % 2 === 1) {
+        col = boardSize - 1 - col;
+    }
+    return {
+        x: col * cellSize + cellSize / 2,
+        y: canvas.height - (row * cellSize + cellSize / 2)
+    };
+}
+
+function drawBoard() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Draw squares
+    for (let i = 0; i < boardSize * boardSize; i++) {
+        let row = Math.floor(i / boardSize);
+        let col = i % boardSize;
+        if (row % 2 === 1) col = boardSize - 1 - col;
+        
+        ctx.fillStyle = (row + col) % 2 === 0 ? '#f8f9fa' : '#e9ecef';
+        ctx.fillRect(col * cellSize, canvas.height - (row + 1) * cellSize, cellSize, cellSize);
+        
+        ctx.fillStyle = '#6c757d';
+        ctx.font = '14px Arial';
+        ctx.fillText(i + 1, col * cellSize + 5, canvas.height - (row * cellSize + 5));
+    }
+
+    // Draw snakes
+    ctx.strokeStyle = '#dc3545';
+    ctx.lineWidth = 5;
+    for (let start in snakes) {
+        let startCoords = getCellCoords(parseInt(start));
+        let endCoords = getCellCoords(snakes[start]);
+        drawCurve(startCoords, endCoords, '#dc3545');
+    }
+
+    // Draw ladders
+    ctx.strokeStyle = '#28a745';
+    ctx.lineWidth = 8;
+    for (let start in ladders) {
+        let startCoords = getCellCoords(parseInt(start));
+        let endCoords = getCellCoords(ladders[start]);
+        drawLadder(startCoords, endCoords);
+    }
+
+    // Draw players
+    drawPlayer(p1Pos, '#007bff', -10);
+    drawPlayer(p2Pos, '#dc3545', 10);
+}
+
+function drawCurve(start, end, color) {
+    ctx.beginPath();
+    ctx.moveTo(start.x, start.y);
+    let cp1x = (start.x + end.x) / 2 + 50;
+    let cp1y = (start.y + end.y) / 2 - 50;
+    ctx.quadraticCurveTo(cp1x, cp1y, end.x, end.y);
+    ctx.strokeStyle = color;
+    ctx.stroke();
+}
+
+function drawLadder(start, end) {
+    ctx.beginPath();
+    ctx.moveTo(start.x - 10, start.y);
+    ctx.lineTo(end.x - 10, end.y);
+    ctx.moveTo(start.x + 10, start.y);
+    ctx.lineTo(end.x + 10, end.y);
+    ctx.strokeStyle = '#28a745';
+    ctx.stroke();
+    
+    // Rungs
+    ctx.lineWidth = 2;
+    for (let i = 0.2; i < 1; i += 0.2) {
+        ctx.beginPath();
+        ctx.moveTo(start.x - 10 + (end.x - start.x) * i, start.y + (end.y - start.y) * i);
+        ctx.lineTo(start.x + 10 + (end.x - start.x) * i, start.y + (end.y - start.y) * i);
+        ctx.stroke();
+    }
+}
+
+function drawPlayer(pos, color, offset) {
+    let coords = getCellCoords(pos);
+    ctx.beginPath();
+    ctx.arc(coords.x + offset, coords.y, 15, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = 'white';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+}
+
+async function rollDice() {
+    if (rolling || turn !== 1) return;
+    rolling = true;
+    
+    let roll = Math.floor(Math.random() * 6) + 1;
+    dice.classList.add('animate-spin');
+    
+    // Simulate animation
+    for(let i=0; i<10; i++) {
+        dice.textContent = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][Math.floor(Math.random() * 6)];
+        await new Promise(r => setTimeout(r, 50));
+    }
+    
+    dice.textContent = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][roll - 1];
+    diceValue.textContent = `You rolled a ${roll}!`;
+    
+    await movePlayer(1, roll);
+    
+    if (p1Pos < 100) {
+        turn = 2;
+        p1Card.classList.remove('active');
+        p2Card.classList.add('active');
+        message.textContent = "CPU is thinking...";
+        setTimeout(cpuTurn, 1000);
+    }
+    
+    rolling = false;
+}
+
+async function cpuTurn() {
+    let roll = Math.floor(Math.random() * 6) + 1;
+    
+    for(let i=0; i<10; i++) {
+        dice.textContent = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][Math.floor(Math.random() * 6)];
+        await new Promise(r => setTimeout(r, 50));
+    }
+    
+    dice.textContent = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][roll - 1];
+    diceValue.textContent = `CPU rolled a ${roll}!`;
+    
+    await movePlayer(2, roll);
+    
+    if (p2Pos < 100) {
+        turn = 1;
+        p2Card.classList.remove('active');
+        p1Card.classList.add('active');
+        message.textContent = "Your turn! Click the dice.";
+    }
+}
+
+async function movePlayer(player, steps) {
+    let currentPos = player === 1 ? p1Pos : p2Pos;
+    let targetPos = currentPos + steps;
+    
+    if (targetPos > 100) return;
+
+    for (let i = currentPos + 1; i <= targetPos; i++) {
+        if (player === 1) p1Pos = i; else p2Pos = i;
+        drawBoard();
+        updateBadges();
+        await new Promise(r => setTimeout(r, 200));
+    }
+
+    // Check snakes and ladders
+    let finalPos = player === 1 ? p1Pos : p2Pos;
+    if (snakes[finalPos]) {
+        message.textContent = player === 1 ? "Oh no! A snake!" : "CPU hit a snake!";
+        await new Promise(r => setTimeout(r, 500));
+        if (player === 1) p1Pos = snakes[finalPos]; else p2Pos = snakes[finalPos];
+    } else if (ladders[finalPos]) {
+        message.textContent = player === 1 ? "Yay! A ladder!" : "CPU climbed a ladder!";
+        await new Promise(r => setTimeout(r, 500));
+        if (player === 1) p1Pos = ladders[finalPos]; else p2Pos = ladders[finalPos];
+    }
+
+    drawBoard();
+    updateBadges();
+
+    if ((player === 1 ? p1Pos : p2Pos) === 100) {
+        message.className = `alert alert-${player === 1 ? 'success' : 'danger'} py-3 mb-0 fw-bold`;
+        message.textContent = player === 1 ? "CONGRATULATIONS! YOU WIN!" : "GAME OVER! CPU WINS!";
+        if (player === 1) saveScore('Snake and Ladder', 100);
+        dice.style.pointerEvents = 'none';
+    }
+}
+
+function updateBadges() {
+    p1PosBadge.textContent = p1Pos;
+    p2PosBadge.textContent = p2Pos;
+}
+
+function saveScore(game, score) {
+    fetch('/save_score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ game_name: game, score: score })
+    });
+}
+
+dice.addEventListener('click', rollDice);
+document.getElementById('new-game-btn').addEventListener('click', () => location.reload());
+
+drawBoard();
+</script>
+{% endblock content %}

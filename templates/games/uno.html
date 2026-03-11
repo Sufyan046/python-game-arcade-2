@@ -1,0 +1,309 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container py-4">
+    <div class="row align-items-center mb-4 animate-fade-in">
+        <div class="col-md-6">
+            <h1 class="display-5 fw-bold mb-1 tracking-tight text-warning">UNO! Ultimate</h1>
+            <p class="text-secondary fs-5">Match cards, use wildcards, and be the first to empty your hand!</p>
+        </div>
+        <div class="col-md-6 text-md-end">
+            <button id="new-game-btn" class="btn btn-outline-light px-4 py-2 fw-bold rounded-pill shadow-sm hover-lift">Restart Game</button>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8 animate-scale-in">
+            <div class="game-container shadow-lg rounded-4 overflow-hidden border-0 bg-secondary p-4 d-flex flex-column align-items-center">
+                <!-- CPU Hand -->
+                <div id="cpu-hand" class="card-area mb-5 d-flex justify-content-center flex-wrap">
+                    <!-- Cards will be rendered here -->
+                </div>
+
+                <!-- Center Pile -->
+                <div class="center-pile d-flex align-items-center gap-5 my-5">
+                    <div id="draw-pile" class="uno-card back cursor-pointer shadow-lg" title="Click to draw a card">
+                        <div class="inner">UNO</div>
+                    </div>
+                    <div id="discard-pile" class="uno-card shadow-lg">
+                        <!-- Top card will be rendered here -->
+                    </div>
+                </div>
+
+                <!-- Player Hand -->
+                <div id="player-hand" class="card-area mt-5 d-flex justify-content-center flex-wrap">
+                    <!-- Cards will be rendered here -->
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card bg-secondary text-white border-0 shadow-lg rounded-4 p-4 mb-4 animate-fade-up delay-1">
+                <h3 class="fw-bold mb-4 text-center">Status</h3>
+                <div id="turn-indicator" class="alert alert-info text-center fw-bold py-3 mb-4">Your Turn</div>
+                
+                <div id="game-stats" class="mb-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Your Cards:</span>
+                        <span id="p-count" class="badge bg-primary fs-6">7</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>CPU Cards:</span>
+                        <span id="c-count" class="badge bg-danger fs-6">7</span>
+                    </div>
+                </div>
+
+                <div id="message" class="text-center p-3 rounded-3 bg-dark mb-4 small text-secondary">
+                    Play a card that matches the color or number of the top card!
+                </div>
+
+                <button id="shout-uno" class="btn btn-warning w-100 py-3 fw-bold rounded-pill text-dark d-none">SHOUT UNO!</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.uno-card {
+    width: 80px;
+    height: 120px;
+    border-radius: 8px;
+    border: 3px solid #fff;
+    margin: -15px 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 24px;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.2s, margin 0.2s;
+    user-select: none;
+    background: #111;
+}
+
+.uno-card:hover { transform: translateY(-20px) scale(1.1); margin: -15px 15px; z-index: 100; }
+.uno-card.back { background: #000; color: #dc3545; border-color: #444; }
+.uno-card.back .inner { transform: rotate(-45deg); border: 2px solid #dc3545; padding: 5px; border-radius: 50% 50%; }
+
+.uno-card.red { background: #dc3545; color: #fff; }
+.uno-card.blue { background: #007bff; color: #fff; }
+.uno-card.green { background: #28a745; color: #fff; }
+.uno-card.yellow { background: #ffc107; color: #333; }
+.uno-card.wild { background: linear-gradient(45deg, #dc3545, #007bff, #28a745, #ffc107); color: #fff; }
+
+.card-area { min-height: 150px; width: 100%; }
+.center-pile { perspective: 1000px; }
+.uno-card.playable { box-shadow: 0 0 15px #fff, 0 0 5px #fff inset; }
+
+#cpu-hand .uno-card:hover { transform: none; margin: -15px 5px; cursor: default; }
+</style>
+
+<script>
+const colors = ['red', 'blue', 'green', 'yellow'];
+const values = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'Skip', 'Reverse', '+2'];
+const wildCards = ['Wild', 'Wild+4'];
+
+let deck = [];
+let playerHand = [];
+let cpuHand = [];
+let discardPile = [];
+let currentTurn = 'player';
+let gameActive = true;
+
+function initGame() {
+    createDeck();
+    shuffleDeck();
+    dealCards();
+    discardPile.push(deck.pop());
+    renderHands();
+    renderDiscard();
+}
+
+function createDeck() {
+    deck = [];
+    colors.forEach(color => {
+        values.forEach(val => {
+            deck.push({ color, val });
+            if (val !== '0') deck.push({ color, val });
+        });
+    });
+    for(let i=0; i<4; i++) {
+        deck.push({ color: 'wild', val: 'Wild' });
+        deck.push({ color: 'wild', val: 'Wild+4' });
+    }
+}
+
+function shuffleDeck() {
+    for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+}
+
+function dealCards() {
+    playerHand = deck.splice(0, 7);
+    cpuHand = deck.splice(0, 7);
+}
+
+function renderHands() {
+    const pHand = document.getElementById('player-hand');
+    const cHand = document.getElementById('cpu-hand');
+    pHand.innerHTML = '';
+    cHand.innerHTML = '';
+    
+    playerHand.forEach((card, index) => {
+        const el = createCardElement(card);
+        if (canPlay(card)) el.classList.add('playable');
+        el.onclick = () => playCard(index);
+        pHand.appendChild(el);
+    });
+    
+    cpuHand.forEach(() => {
+        const el = document.createElement('div');
+        el.className = 'uno-card back';
+        el.innerHTML = '<div class="inner">UNO</div>';
+        cHand.appendChild(el);
+    });
+    
+    document.getElementById('p-count').textContent = playerHand.length;
+    document.getElementById('c-count').textContent = cpuHand.length;
+}
+
+function createCardElement(card) {
+    const el = document.createElement('div');
+    el.className = `uno-card ${card.color}`;
+    el.textContent = card.val;
+    return el;
+}
+
+function renderDiscard() {
+    const pile = document.getElementById('discard-pile');
+    pile.innerHTML = '';
+    const top = discardPile[discardPile.length - 1];
+    pile.appendChild(createCardElement(top));
+}
+
+function canPlay(card) {
+    const top = discardPile[discardPile.length - 1];
+    return card.color === 'wild' || card.color === top.color || card.val === top.val;
+}
+
+function playCard(index) {
+    if (currentTurn !== 'player' || !gameActive) return;
+    
+    const card = playerHand[index];
+    if (canPlay(card)) {
+        playerHand.splice(index, 1);
+        discardPile.push(card);
+        renderDiscard();
+        checkWin();
+        if (gameActive) {
+            handleActionCard(card);
+            nextTurn();
+        }
+    }
+}
+
+function handleActionCard(card) {
+    if (card.val === 'Skip' || card.val === 'Reverse') {
+        // In 2 player, both skip and reverse mean player goes again
+        message.textContent = `${currentTurn === 'player' ? 'You' : 'CPU'} played ${card.val}! Roll again!`;
+        // currentTurn = currentTurn; // Skip next turn logic
+    } else if (card.val === '+2') {
+        const target = currentTurn === 'player' ? cpuHand : playerHand;
+        drawCards(target, 2);
+    } else if (card.val === 'Wild+4') {
+        const target = currentTurn === 'player' ? cpuHand : playerHand;
+        drawCards(target, 4);
+    }
+}
+
+function drawCards(hand, count) {
+    for(let i=0; i<count; i++) {
+        if (deck.length === 0) {
+            const top = discardPile.pop();
+            deck = discardPile;
+            discardPile = [top];
+            shuffleDeck();
+        }
+        hand.push(deck.pop());
+    }
+}
+
+function nextTurn() {
+    currentTurn = currentTurn === 'player' ? 'cpu' : 'player';
+    renderHands();
+    
+    const indicator = document.getElementById('turn-indicator');
+    if (currentTurn === 'cpu') {
+        indicator.textContent = 'CPU is thinking...';
+        indicator.className = 'alert alert-danger text-center fw-bold py-3 mb-4';
+        setTimeout(cpuTurn, 1500);
+    } else {
+        indicator.textContent = 'Your Turn';
+        indicator.className = 'alert alert-info text-center fw-bold py-3 mb-4';
+    }
+}
+
+function cpuTurn() {
+    if (!gameActive) return;
+    
+    const playableIndex = cpuHand.findIndex(canPlay);
+    if (playableIndex !== -1) {
+        const card = cpuHand.splice(playableIndex, 1)[0];
+        discardPile.push(card);
+        renderDiscard();
+        message.textContent = `CPU played ${card.color} ${card.val}`;
+        handleActionCard(card);
+        checkWin();
+        if (gameActive) nextTurn();
+    } else {
+        message.textContent = "CPU draws a card";
+        drawCards(cpuHand, 1);
+        nextTurn();
+    }
+}
+
+function checkWin() {
+    if (playerHand.length === 0) {
+        gameActive = false;
+        endGame('player');
+    } else if (cpuHand.length === 0) {
+        gameActive = false;
+        endGame('cpu');
+    }
+}
+
+function endGame(winner) {
+    const indicator = document.getElementById('turn-indicator');
+    if (winner === 'player') {
+        indicator.textContent = 'CONGRATULATIONS! YOU WIN!';
+        indicator.className = 'alert alert-success text-center fw-bold py-3 mb-4';
+        saveScore('UNO', 1000);
+    } else {
+        indicator.textContent = 'GAME OVER! CPU WINS!';
+        indicator.className = 'alert alert-danger text-center fw-bold py-3 mb-4';
+    }
+}
+
+function saveScore(game, score) {
+    fetch('/save_score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ game_name: game, score: score })
+    });
+}
+
+document.getElementById('draw-pile').onclick = () => {
+    if (currentTurn === 'player' && gameActive) {
+        drawCards(playerHand, 1);
+        message.textContent = "You drew a card";
+        nextTurn();
+    }
+};
+
+document.getElementById('new-game-btn').onclick = () => location.reload();
+
+initGame();
+</script>
+{% endblock content %}
